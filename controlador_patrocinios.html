@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PATROCINIOS</title><style>body { margin: 0; background: #111; color: #fff; font-family: 'Segoe UI', sans-serif; padding: 14px; }
+.wrap { max-width: 620px; margin: auto; } h1 { color: #FFD700; text-align: center; margin: 4px 0 8px; font-size: 22px; }
+#st { text-align: center; font-weight: bold; margin-bottom: 14px; color: #FFD700; }
+.team { background: #1c1c1c; border: 1px solid #333; border-top: 3px solid #FFD700; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+.team h3 { margin: 0 0 8px; color: #FFD700; font-size: 16px; } .line { display: flex; gap: 8px; margin-bottom: 8px; }
+input[type=text], input[type=number], textarea { width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 1px solid #444; border-radius: 4px; padding: 9px; font-size: 16px; }
+input[type=number] { width: 90px; flex: none; text-align: center; } input[type=color] { width: 54px; height: 40px; border: 1px solid #444; background: #000; padding: 2px; flex: none; }
+textarea { height: 230px; resize: vertical; font-family: inherit; } small { color: #999; display: block; margin-top: 4px; }
+button { width: 100%; padding: 15px; margin-top: 8px; border: 0; border-radius: 6px; font-size: 17px; font-weight: bold; color: #fff; cursor: pointer; }
+.go { background: #28a745; } .no { background: #dc3545; } .alt { background: #444; padding: 11px; font-size: 15px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; } .chips button { width: auto; flex: 1; margin: 0; padding: 9px 6px; font-size: 13px; background: #333; color: #FFD700; }
+a.home { color: #FFD700; display: block; text-align: center; margin-top: 16px; }</style><script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script></head>
+<body><div class="wrap"><h1>PATROCINIOS</h1><div id="st">📡 Conectando...</div>
+<style>.team input[type=text] { margin-bottom: 8px; } select { width: 100%; padding: 10px; background: #000; color: #fff; border: 1px solid #444; border-radius: 4px; font-size: 16px; }</style>
+<div class="team"><h3>ETIQUETA SUPERIOR</h3><input type="text" id="tag" value="PATROCINADOR OFICIAL">
+  <div class="chips"><button onclick="setTag('PATROCINADOR OFICIAL')">OFICIAL</button><button onclick="setTag('CON EL APOYO DE')">CON EL APOYO DE</button><button onclick="setTag('PRESENTADO POR')">PRESENTADO POR</button></div></div>
+<div class="team"><h3>PATROCINADOR 1</h3><input type="text" id="t1" placeholder="Título grande (ej. FERRETERÍA LA 20)"><input type="text" id="m1" placeholder="Mensaje corto (ej. TODO PARA TU HOGAR)"><input type="text" id="c1" placeholder="Contacto en la barra roja (teléfono, redes...)"><small>Deja vacío para no usarlo.</small></div>
+<div class="team"><h3>PATROCINADOR 2</h3><input type="text" id="t2" placeholder="Título grande (ej. FERRETERÍA LA 20)"><input type="text" id="m2" placeholder="Mensaje corto (ej. TODO PARA TU HOGAR)"><input type="text" id="c2" placeholder="Contacto en la barra roja (teléfono, redes...)"><small>Deja vacío para no usarlo.</small></div>
+<div class="team"><h3>PATROCINADOR 3</h3><input type="text" id="t3" placeholder="Título grande (ej. FERRETERÍA LA 20)"><input type="text" id="m3" placeholder="Mensaje corto (ej. TODO PARA TU HOGAR)"><input type="text" id="c3" placeholder="Contacto en la barra roja (teléfono, redes...)"><small>Deja vacío para no usarlo.</small></div>
+<div class="team"><h3>CAMBIO AUTOMÁTICO (si hay más de uno)</h3><select id="iv"><option value="6">Cada 6 segundos</option><option value="8" selected>Cada 8 segundos</option><option value="10">Cada 10 segundos</option><option value="15">Cada 15 segundos</option></select></div>
+<button class="go" onclick="showSP()">▶ MOSTRAR / ACTUALIZAR</button><button class="no" onclick="send({type:'SP_HIDE'})">■ OCULTAR</button>
+<a class="home" href="index.html">← Volver al inicio</a></div>
+<script>
+const ICE = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } }, VIEWER_ID = 'cablevega-match-live';
+const $ = id => document.getElementById(id);
+let peer = null, conn = null, retry = null;
+function status(t, c) { $('st').innerText = t; $('st').style.color = c; }
+function send(d) { if (conn && conn.open) conn.send(d); else status('🔴 Sin conexión con el visor', '#FF4444'); }
+function later() { clearTimeout(retry); retry = setTimeout(connect, 2000); }
+function initPeer() {
+  peer = new Peer(ICE);
+  peer.on('open', connect);
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('error', e => { status('🔴 ' + (e.type === 'peer-unavailable' ? 'Esperando al visor...' : 'Error: ' + e.type), '#FF4444'); later(); });
+}
+function connect() {
+  if (!peer || peer.destroyed) { initPeer(); return; }
+  if (!peer.open) { later(); return; }
+  if (conn) { try { conn.close(); } catch (e) {} }
+  status('📡 Buscando el visor...', '#FFD700');
+  conn = peer.connect(VIEWER_ID, { reliable: true });
+  conn.on('open', () => status('🟢 CONECTADO AL VISOR', '#44FF44'));
+  conn.on('data', d => window.onViewerData && window.onViewerData(d));
+  conn.on('close', () => { status('🔴 DESCONECTADO (reintentando...)', '#FF4444'); later(); });
+  conn.on('error', later);
+}
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function persist(ids, prefix, cb) { ids.forEach(id => { const v = store.get(prefix + id); if (v !== null) $(id).value = v; $(id).addEventListener('input', () => { store.set(prefix + id, $(id).value); cb && cb(); }); }); }
+
+const F = ['tag', 'iv'].concat([1, 2, 3].flatMap(i => ['t' + i, 'm' + i, 'c' + i]));
+persist(F, 'cvsp_');
+function setTag(t) { $('tag').value = t; store.set('cvsp_tag', t); }
+function showSP() { send({ type: 'SP_SHOW', tag: $('tag').value.trim(), interval: +$('iv').value, items: [1, 2, 3].map(i => ({ title: $('t' + i).value.trim(), msg: $('m' + i).value.trim(), contact: $('c' + i).value.trim() })) }); }
+initPeer();
+</script></body></html>
